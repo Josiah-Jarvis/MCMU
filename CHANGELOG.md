@@ -1,10 +1,15 @@
 # Changelog
 
-## [v3.0.264.dev1] - 2026-xx-xx
+## [v3.0.264.dev1] - 2026-12-07
+
+### Fixed
+
+* Capitalized name field of `mcmu list`
 
 ### Changed
 
-* Changed version to 26.4
+* Changed version to 26.4 for Minecraft 26.4
+* Updated User-Agent to reflect new site
 
 ## [v3.0.263.dev4] - 2026-11-07
 

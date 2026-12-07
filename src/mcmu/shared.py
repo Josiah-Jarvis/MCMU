@@ -17,7 +17,7 @@ except PackageNotFoundError:
     __version__ = "Version  Not Found"
 
 USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} "
-USER_AGENT += "(https://github.com/Josiah-Jarvis/MCMU)"
+USER_AGENT += "(josiah-jarvis.github.io/MCMU)"
 
 
 def query(
@@ -244,7 +244,7 @@ try:
         )
         raise ValueError("Game version not a valid game version")
 except (KeyError, ValueError):
-    GAME_VERSION = "26.3"
+    GAME_VERSION = "26.4"
 
 try:
     MOD_LOADER = environ['MCMU_MOD_LOADER']

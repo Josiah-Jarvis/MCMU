@@ -73,7 +73,7 @@ class CLI:
             filter_for = ["disabled"]
         else:
             filter_for = ["enabled", "disabled"]
-        print(f"{'name':<64} Version\n{'-'*64:<64}|{'-'*16}")
+        print(f"{'Name':<64} Version\n{'-'*64:<64}|{'-'*16}")
         for name, mod in self.mods.items():  # Iterate over all installed mods
             if (
                 mod.enabled and "enabled" in filter_for
