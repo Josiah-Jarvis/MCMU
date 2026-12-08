@@ -1,5 +1,30 @@
 # Changelog
 
+## [v3.0.264] - 2026-12-08
+
+* Because of constraints with internal version management the next release cycle will start with v4.0.271.
+* Remember to run `mcmu cache remove game_versions` to update version cache.
+
+### Changed
+
+* Changed version to 26.4 for Minecraft 26.4
+* Updated User-Agent to reflect new site
+* Changed list format on `mcmu list`
+* Changed entry point from 'mcmu:__main__.main()' to 'mcmu:__main__.main'
+* Refined logging messages
+* Re did caching system to make it more robust
+* Now caches Modrinth Category, Loader, and Game Version data to reduce network requests
+* Changed logging format
+
+### Removed
+
+* Removed mcmu cache list as it is basically mcmu cache info
+
+### Added
+
+* Added `mcmu cache`
+* Now prints the version and loader targeting for
+
 ## [v3.0.264.dev1] - 2026-12-07
 
 ### Fixed
