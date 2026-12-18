@@ -1,8 +1,20 @@
 # Changelog
 
+## [v3.1.2641] - 2026-12-17
+
+### Changed
+
+* Bump minor and patch version
+* Game version is now 26.4.1
+* Changed documentation link
+
+### Fixed
+
+* Fixed FileNotFoundError when directory for mod folder does not exist but MCMU still try's to open cache file
+
 ## [v3.0.264] - 2026-12-08
 
-* Because of constraints with internal version management the next release cycle will start with v4.0.271.
+* Because of constraints with internal version management the next release cycle will start with v3.1.271.
 * Remember to run `mcmu cache remove game_versions` to update version cache.
 
 ### Changed
@@ -776,3 +788,6 @@ This is the first release candidate for version [1.0.0+1.21.11].
 [v3.0.263.dev1]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.263.dev1
 [v3.0.263.dev2]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.263.dev2
 [v3.0.263.dev3]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.263.dev3
+[v3.0.264.dev1]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.264.dev1
+[v3.0.264]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.264
+[v3.1.2641]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.2641

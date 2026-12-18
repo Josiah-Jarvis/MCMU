@@ -16,8 +16,7 @@ try:
 except PackageNotFoundError:
     __version__ = "Version  Not Found"
 
-USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} "
-USER_AGENT += "(josiah-jarvis.github.io/MCMU)"
+USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} (josiah-jarvis.github.io/MCMU)"
 
 
 def query(
@@ -125,7 +124,7 @@ class Mod:
 
 
 try:
-    MOD_DIR = environ['MCMU_MOD_PATH']
+    MOD_DIR = Path(environ['MCMU_MOD_PATH'])
     logger.info(
         "MCMU_MOD_PATH=%s",
         MOD_DIR
@@ -139,6 +138,10 @@ except KeyError:
         MOD_DIR = Path(getenv('APPDATA'), ".minecraft\\mods\\")
     else:  # Should be linux or other unix like systems
         MOD_DIR = Path(Path.home(), ".minecraft/mods/")
+
+if not MOD_DIR.exists():
+    logger.critical("Mod dir '%s' does not exist", MOD_DIR)
+    raise SystemExit(1)
 
 
 class ModrinthData:
@@ -244,7 +247,7 @@ try:
         )
         raise ValueError("Game version not a valid game version")
 except (KeyError, ValueError):
-    GAME_VERSION = "26.4"
+    GAME_VERSION = "26.4.1"
 
 try:
     MOD_LOADER = environ['MCMU_MOD_LOADER']
@@ -317,7 +320,7 @@ def download_dependency_s(
     for dependency in dependency_s:
         mod_data = query(f"project/{dependency['project_id']}")
         if mod_data['slug'] not in mods:
-            if dependency['dependency_type'] == "required":
+            if (dependency['dependency_type'] == "required") or (dependency['dependency_type'] == "optional") and (ask(f"Would you like to install optional dependency: {mod_data['slug']}?")):
                 latest_version = get_latest_version(
                     mod_data['slug'],
                     mod_loader,
@@ -334,26 +337,6 @@ def download_dependency_s(
                     latest_version['files'][0]['hashes']
                 )
                 logger.info("\tDownloaded %s successfully", jar_file)
-            elif dependency['dependency_type'] == "optional":
-                if ask(
-                    f"Would you like to install optional dependency: {mod_data['slug']}?"
-                ):
-                    latest_version = get_latest_version(
-                        mod_data['slug'],
-                        mod_loader,
-                        game_version,
-                        channel
-                    )
-                    jar_file = Path(
-                        mod_path,
-                        f"{mod_data['slug']}_version_{latest_version['version_number']}.jar"
-                    )
-                    get_file(
-                        latest_version['files'][0]['url'],
-                        jar_file,
-                        latest_version['files'][0]['hashes']
-                    )
-                    logger.info("\tDownloaded %s successfully", jar_file)
         elif (
             mod_data['slug'] in mods
         ) and (
