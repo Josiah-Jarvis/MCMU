@@ -4,18 +4,17 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcmu"
-version = "3.1.2641"
-requires-python = ">=3.14"
+description = "A robust package to install, update, and manage Minecraft mods"
+readme = "README.md"
+requires-python = ">=3.15"
+license = "MIT"
+license-files =["LICENSE"]
 authors = [
     {name="Josiah Jarvis"}
 ]
 maintainers = [
     {name="Josiah Jarvis"}
 ]
-description = "A robust package to install, update, and manage Minecraft mods"
-readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
 keywords = ["java", "minecraft", "minecraft-mods", "mod-manager", "modrinth", "modrinth-api", "package-manager", "python"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -42,6 +41,10 @@ classifiers = [
     "Topic :: Utilities",
     "Typing :: Typed"
 ]
+dependencies = [
+    "requests"
+]
+dynamic = ["version"]
 
 [project.scripts]
 mcmu = "mcmu:__main__.main"
@@ -51,6 +54,9 @@ homepage = "https://github.com/Josiah-Jarvis/MCMU"
 source = "https://github.com/Josiah-Jarvis/MCMU/releases"
 download = "https://pypi.org/project/mcmu/#files"
 changelog = "https://github.com/Josiah-Jarvis/MCMU/blob/master/CHANGELOG.md"
-releasenotes = "https://github.com/Josiah-Jarvis/MCMU/compare/v3.0.263...v3.1.271" # Change before every release
+releasenotes = "https://github.com/Josiah-Jarvis/MCMU/compare/v3.1.2641...v3.1.271" # Change before every release
 documentation = "https://josiah-jarvis.github.io/MCMU/"
 issues = "https://github.com/Josiah-Jarvis/MCMU/issues"
+
+[tool.hatch.version]
+path = "src/mcmu/__init__.py"

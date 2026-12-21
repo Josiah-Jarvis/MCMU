@@ -2,9 +2,9 @@
 
 ## To Do
 
-[ ] Rewrite install, update, and remove code
-
 ## In Progress
+
+[ ] Rewrite install, update, and remove code
 
 ## Completed
 

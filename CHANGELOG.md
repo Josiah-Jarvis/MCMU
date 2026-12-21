@@ -1,5 +1,30 @@
 # Changelog
 
+## [v3.1.271.dev1] - 2027-01-xx
+
+### Changed
+
+* Bumped patch version
+* Made mcmu cache info more clear
+* --game-version and --loader are now under the main parser instead of under the update and install parser
+* Now requires python 3.15+ because suggest_on_error in argument parser defaults to true
+* Replaced a bunch of logging messages with exceptions
+* mcmu cache info now shows where the cache file is
+
+### Added
+
+* Added new mods code to be used in versions 3.1.271 and up
+* Missing dependency 'requests' into pyproject.toml
+
+### Removed
+
+* Removed installing dependencies, hopefully will be added back in a future update
+* Removed mcmu cache file
+
+### Fixed
+
+* Now prints expiry notice in mcmu cache info
+
 ## [v3.1.2641] - 2026-12-17
 
 ### Changed
@@ -791,3 +816,4 @@ This is the first release candidate for version [1.0.0+1.21.11].
 [v3.0.264.dev1]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.264.dev1
 [v3.0.264]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.264
 [v3.1.2641]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.2641
+[v3.1.271.dev1]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.271.dev1

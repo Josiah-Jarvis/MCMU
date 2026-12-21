@@ -1,6 +1,6 @@
 """Main helper script (python3 -m mcmu)"""
 
-from .cli import CLI
+from .shared import CLI
 
 
 def main() -> int:
