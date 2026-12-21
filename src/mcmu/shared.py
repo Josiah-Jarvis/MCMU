@@ -1,14 +1,11 @@
 """Shared helper scripts for MCMU"""
 
 from argparse import ArgumentParser
-from datetime import UTC, datetime, timedelta
 from hashlib import sha512
-from json import JSONDecodeError, dump, load
 from os import environ, getenv, listdir, replace
 from pathlib import Path
 from platform import system
 from re import match
-from warnings import warn
 
 from requests import get
 
@@ -17,7 +14,7 @@ from . import __version__
 USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} (josiah-jarvis.github.io/MCMU)"
 
 
-def query(endpoint: str = "", parameters: dict | None = None) -> dict:
+def query(endpoint: str, parameters: dict | None = None) -> dict:
     """Query's the Modrinth API
     Raises:
         DeprecationWarning: If response is 410
@@ -86,103 +83,21 @@ except FileNotFoundError as e:
     raise SystemExit(1) from e
 
 
-class ModrinthData:
-    """Gets different data about Modrinth"""
-    def __init__(self, mod_dir: Path = MOD_DIR):
-        self.cache_file = Path(mod_dir, ".mcmu_modrinth_cache")
-        self.date_format = "%d/%m/%y %H:%M:%S.%f"
-        self.cache = {}
-        self.cache['expires'] = ""
-        self.cache['categories'] = []
-        self.cache['loaders'] = []
-        self.cache['game_versions'] = []
+modrinth_data = {"categories": [], "loaders": [], "game_versions": []}
+for modrinth_category in query("tag/category"):
+    if modrinth_category['project_type'] == "mod":
+        modrinth_data['categories'].append(modrinth_category['name'])
+for modrinth_loader in query("tag/loader"):
+    if "mod" in modrinth_loader['supported_project_types']:
+        modrinth_data['loaders'].append(modrinth_loader['name'])
+for modrinth_game_version in query("tag/game_version"):
+    if modrinth_game_version['version_type'] == "release":
+        modrinth_data['game_versions'].append(modrinth_game_version['version'])
 
-    def __get_categories(self) -> list:
-        """Get a list of categories"""
-        for category in query("tag/category"):
-            if category['project_type'] == "mod":
-                self.cache['categories'].append(category['name'])
-
-    def __get_loaders(self) -> list:
-        """Get a list of loaders"""
-        for loader in query("tag/loader"):
-            if "mod" in loader['supported_project_types']:
-                self.cache['loaders'].append(loader['name'])
-
-    def __get_game_versions(self) -> list:
-        """Get a list of game versions"""
-        for mod_version in query("tag/game_version"):
-            if mod_version['version_type'] == "release":
-                self.cache['game_versions'].append(mod_version['version'])
-
-    def store_data(self, get_data: bool = True):
-        """Store Modrinth Category Data"""
-        if get_data:
-            self.__get_categories()
-            self.__get_loaders()
-            self.__get_game_versions()
-
-        if self.cache['expires'] == "":
-            expires_date = datetime.now(tz=UTC) + timedelta(days=30)
-            self.cache['expires'] = expires_date.strftime(self.date_format)
-        with open(self.cache_file, "w", encoding="UTF-8") as fp:
-            dump(self.cache, fp, indent=4)
-        print("Cache file created")
-
-    def load_data(self):
-        """Loads the Modrinth data in"""
-        try:
-            with open(self.cache_file, "r", encoding="UTF-8") as fp:
-                cache = load(fp)
-                try:
-                    if datetime.strptime(
-                        cache['expires'], self.date_format
-                    ).astimezone(UTC) < datetime.now(tz=UTC):
-                        self.store_data()
-                        print("Updated cache file")
-                except KeyError:
-                    self.store_data()
-                    print("Updated cache file")
-                else:
-                    new_data = False
-                    try:
-                        self.cache['categories'] = cache['categories']
-                        if cache['categories'] == []:
-                            raise KeyError()
-                    except KeyError:
-                        self.__get_categories()
-                        new_data = True
-                    try:
-                        self.cache['loaders'] = cache['loaders']
-                        if cache['loaders'] == []:
-                            raise KeyError()
-                    except KeyError:
-                        self.__get_loaders()
-                        new_data = True
-                    try:
-                        self.cache['game_versions'] = cache['game_versions']
-                        if cache['game_versions'] == []:
-                            raise KeyError()
-                    except KeyError:
-                        self.__get_game_versions()
-                        new_data = True
-                    self.cache['expires'] = cache['expires']
-                    if new_data:
-                        self.store_data(get_data=False)
-        except FileNotFoundError:
-            warn("Cache file not found, creating")
-            self.store_data()
-        except JSONDecodeError:
-            warn("Cache file corrupted, deleting")
-            self.cache_file.unlink()
-
-
-CachedData = ModrinthData()
-CachedData.load_data()
 
 try:
     GAME_VERSION = environ['MCMU_GAME_VERSION']
-    if GAME_VERSION in CachedData.cache['game_versions']:
+    if GAME_VERSION in modrinth_data['game_versions']:
         print(f"MCMU_GAME_VERSION={GAME_VERSION}")
     else:
         print(f"Game version '{GAME_VERSION}' not valid, setting to default")
@@ -192,7 +107,7 @@ except (KeyError, ValueError):
 
 try:
     MOD_LOADER = environ['MCMU_MOD_LOADER']
-    if MOD_LOADER in CachedData.cache['loaders']:
+    if MOD_LOADER in modrinth_data['loaders']:
         print(f"MCMU_MOD_LOADER={MOD_LOADER}")
     else:
         print(f"Mod loader '{MOD_LOADER}' not valid, setting to default")
@@ -266,7 +181,13 @@ class Mod:
         for mod_version in query(
             f"project/{self.name}/version", version_params
         ):
-            if mod_version['version_type'] in channel and mod_version["version_number"] > latest_version["version_number"]:
+            if mod_version[
+                'version_type'
+            ] in channel and mod_version[
+                "version_number"
+            ] > latest_version[
+                "version_number"
+            ]:
                 latest_version = mod_version  # Set to latest version if newer
         return latest_version   # Return the latest version
 
@@ -291,21 +212,23 @@ class Mod:
             print("No version of mod for specified version or loader")
             raise SystemExit(0)
         if self.game_version in api_response["game_versions"]:
-            if ask_user:
-                ok_to_install = ask(f"{self.name} will take up: {api_response['files'][0]['size']} bytes. Would you like to install?", assume_yes)
-            else:
-                ok_to_install = True
-            if ok_to_install:
-                jar_file = Path(
-                    self.mod_folder,
-                    f"{self.name}_version_{api_response['version_number']}.jar"
-                )
-                get_file(
-                    api_response['files'][0]['url'],
-                    jar_file,
-                    api_response['files'][0]['hashes']
-                )
-                print(f"Downloaded mod at '{jar_file}' successfully")
+            if ask_user and not ask(
+                f"{self.name} will take up: {
+                    api_response['files'][0]['size']
+                    } bytes. Would you like to install?",
+                assume_yes
+            ):
+                return True
+            jar_file = Path(
+                self.mod_folder,
+                f"{self.name}_version_{api_response['version_number']}.jar"
+            )
+            get_file(
+                api_response['files'][0]['url'],
+                jar_file,
+                api_response['files'][0]['hashes']
+            )
+            print(f"Downloaded mod at '{jar_file}' successfully")
             return True
         return False
 
@@ -390,7 +313,13 @@ class CLI:
             updatable = mod_class.check_update(self.args.channel)
             if updatable:
                 if ask(
-                    f"{mod_name} will take up {mod_class.mod['file_name'].stat().st_size - updatable['files'][0]['size']} bytes. Would you like to update?",
+                    f"{
+                        mod_name
+                    } will take up {
+                        mod_class.mod[
+                            'file_name'
+                        ].stat().st_size - updatable['files'][0]['size']
+                    } bytes. Would you like to update?",
                     self.args.yes
                 ):
                     try:
@@ -414,7 +343,11 @@ class CLI:
         """CLI function to remove mod"""
         try:
             if ask(
-                f"Would you like to remove {self.mods[self.args.mod].name}? This operation will clear {self.mods[self.args.mod].mod['file_name'].stat().st_size} bytes",
+                f"Would you like to remove {
+                    self.mods[self.args.mod].name
+                }? This operation will clear {
+                    self.mods[self.args.mod].mod['file_name'].stat().st_size
+                } bytes",
                 self.args.yes
             ):
                 self.mods[self.args.mod].remove()
@@ -423,7 +356,9 @@ class CLI:
             raise KeyError(f"Mod '{self.args.mod}' not installed") from e
         except PermissionError as e:
             raise PermissionError(
-                f"No permission to delete '{self.mods[self.args.mod].mod['file_name']}'"
+                f"No permission to delete '{
+                    self.mods[self.args.mod].mod['file_name']
+                }'"
             ) from e
 
     def __install(self):
@@ -469,7 +404,11 @@ class CLI:
             ) or (
                 not mod.mod['enabled'] and "disabled" in filter_for
             ):
-                print(f"{name:<64} {mod.mod['version']:<32} {'True' if mod.mod['enabled'] else 'False'}")
+                print(
+                    f"{name:<64} {mod.mod['version']:<32} {
+                        'True' if mod.mod['enabled'] else 'False'
+                    }"
+                )
 
     def __search(self):
         """CLI function to search mods"""
@@ -546,30 +485,6 @@ class CLI:
                 "Mod '{self.args.mod}' not installed so can't disable"
             ) from e
 
-    def __cache_info(self):
-        """mcmu cache info"""
-        print(f"Cache file: '{CachedData.cache_file}'")
-        print(f"Expires: '{CachedData.cache['expires']}'")
-        print(f"Categories: '{CachedData.cache['categories']}'")
-        print(f"Loaders: '{CachedData.cache['loaders']}'")
-        print(f"Game versions: '{CachedData.cache['game_versions']}'")
-
-    def __cache_remove(self):
-        """mcmu cache remove"""
-        if self.args.data == "categories":
-            CachedData.cache['categories'] = []
-        elif self.args.data == "loaders":
-            CachedData.cache['loaders'] = []
-        elif self.args.data == "game_versions":
-            CachedData.cache['game_versions'] = []
-
-        CachedData.store_data(get_data=False)
-
-    def __cache_purge(self):
-        """mcmu cache purge"""
-        CachedData.cache_file.unlink()
-        print("Deleted cache file")
-
     def __cli_parser(self) -> dict:
         """Parses command line arguments"""
         self.parser.add_argument(
@@ -593,13 +508,13 @@ class CLI:
         self.parser.add_argument(
             "--loader",
             default=MOD_LOADER,
-            choices=CachedData.cache['loaders'],
+            choices=modrinth_data['loaders'],
             help="The mod loader to target for"
         )
         self.parser.add_argument(
             "--game-version",
             default=GAME_VERSION,
-            choices=CachedData.cache['game_versions'],
+            choices=modrinth_data['game_versions'],
             help="The game version to use to install mods"
         )
         subparsers = self.parser.add_subparsers()
@@ -649,7 +564,7 @@ class CLI:
         search_parser.add_argument(
             "--category",
             action="append",
-            choices=CachedData.cache['categories'],
+            choices=modrinth_data['categories'],
             default=[],
             help="Category(s) to filter for"
         )
@@ -663,7 +578,7 @@ class CLI:
         search_parser.add_argument(
             "--versions",
             action="append",
-            choices=CachedData.cache['game_versions'],
+            choices=modrinth_data['game_versions'],
             default=[],
             help="Version(s) to filter for"
         )
@@ -694,34 +609,6 @@ class CLI:
         disable_parser = subparsers.add_parser("disable", help="Disable a mod")
         disable_parser.add_argument("mod", help="The mod to disable")
         disable_parser.set_defaults(func=self.__disable)
-        cache_parser = subparsers.add_parser(
-            "cache",
-            help="Inspect and manage MCMU's cache"
-        )
-        cache_parser_commands = cache_parser.add_subparsers()
-        cache_parser_commands.add_parser(
-            "info",
-            help="Get info about the cache"
-        ).set_defaults(func=self.__cache_info)
-        cache_parser_remove = cache_parser_commands.add_parser(
-            "remove",
-            help="Remove items from the cache"
-        )
-        cache_parser_remove.add_argument(
-            "--data",
-            choices=[
-                "categories",
-                "loaders",
-                "game_versions"
-            ],
-            required=True,
-            help="Remove an item from the cache"
-        )
-        cache_parser_remove.set_defaults(func=self.__cache_remove)
-        cache_parser_commands.add_parser(
-            "purge",
-            help="Purge the cache"
-        ).set_defaults(func=self.__cache_purge)
 
         self.args = self.parser.parse_args()  # Parse the arguments
 

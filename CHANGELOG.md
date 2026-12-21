@@ -20,6 +20,7 @@
 
 * Removed installing dependencies, hopefully will be added back in a future update
 * Removed mcmu cache file
+* Removed cache and cache related commands
 
 ### Fixed
 

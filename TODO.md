@@ -2,6 +2,8 @@
 
 ## To Do
 
+[ ] Right documentation in docs/
+
 ## In Progress
 
 [ ] Rewrite install, update, and remove code
