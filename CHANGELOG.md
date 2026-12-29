@@ -10,11 +10,14 @@
 * Now requires python 3.15+ because suggest_on_error in argument parser defaults to true
 * Replaced a bunch of logging messages with exceptions
 * mcmu cache info now shows where the cache file is
+* Refined messages
 
 ### Added
 
 * Added new mods code to be used in versions 3.1.271 and up
 * Missing dependency 'requests' into pyproject.toml
+* Added -y/--yes command line option to assume yes for all questions
+* Added an easter egg
 
 ### Removed
 

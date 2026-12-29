@@ -1,4 +1,4 @@
-"""Shared helper scripts for MCMU"""
+"""Install, update, and manage Minecraft mods. Try '%(prog)s command --help'"""
 
 from argparse import ArgumentParser
 from hashlib import sha512
@@ -9,7 +9,7 @@ from re import match
 
 from requests import get
 
-from . import __version__
+__version__ = "v3.1.271.dev1"
 
 USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} (josiah-jarvis.github.io/MCMU)"
 
@@ -29,37 +29,10 @@ def query(endpoint: str, parameters: dict | None = None) -> dict:
     if response.status_code == 410:
         raise DeprecationWarning("Modrinth API deprecated")
     if response.status_code == 404:
-        raise UserWarning(
-            f"Endpoint: https://api.modrinth.com/v2/{endpoint} not found"
-        )
+        raise UserWarning(f"https://api.modrinth.com/v2/{endpoint} not found")
     if response.status_code == 400:
         raise UserWarning("API request invalid")
     return response.json()
-
-
-def get_file(file: str, path: Path, hash_list: list) -> bool:
-    """Gets file from the CDN
-    Raises:
-        UserWarning: 404 code, hash's do not match
-        PermissionError: No permission to write to file
-    """
-    response = get(
-        file, stream=True, timeout=10, headers={'User-Agent': USER_AGENT}
-    )
-    if response.status_code == 404:
-        raise UserWarning("Version file failed to download")
-    try:
-        hash_sha512 = sha512(usedforsecurity=False)
-        with open(path, 'wb') as jar_file:  # Write to the jar file
-            for chunk in response.iter_content(chunk_size=1024):
-                if chunk:
-                    jar_file.write(chunk)
-                    hash_sha512.update(chunk)
-        if hash_sha512.hexdigest() == hash_list['sha512']:
-            return True
-        raise UserWarning("Hash's do not match")
-    except PermissionError as exc:
-        raise PermissionError(f"No permission to write: {path}") from exc
 
 
 try:
@@ -79,11 +52,10 @@ try:
     if not MOD_DIR.exists():
         raise FileNotFoundError(f"Mod directory '{MOD_DIR}' does not exist")
 except FileNotFoundError as e:
-    print(e)
     raise SystemExit(1) from e
 
 
-modrinth_data = {"categories": [], "loaders": [], "game_versions": []}
+modrinth_data = {'categories': [], 'loaders': [], 'game_versions': []}
 for modrinth_category in query("tag/category"):
     if modrinth_category['project_type'] == "mod":
         modrinth_data['categories'].append(modrinth_category['name'])
@@ -133,7 +105,7 @@ def list_mods(mod_path: Path, game_version: str, loader: str) -> dict:
                 file_name=Path(mod_path, mod)
             )
         except AttributeError:
-            ...
+            continue
 
     return mods
 
@@ -141,7 +113,7 @@ def list_mods(mod_path: Path, game_version: str, loader: str) -> dict:
 def ask(question: str, assume_yes: bool = False) -> bool:
     """Ask a question"""
     if assume_yes:
-        print(question)
+        print(f"{question} [Y/n]: Y")
         return True
     return input(f"{question} [Y/n]: ").lower() in ("y", "")
 
@@ -171,7 +143,7 @@ class Mod:
     def __get_latest_version(self, channel: list | None = None) -> dict:
         """Gets latest version"""
         if channel is None:
-            channel = ["release"]
+            channel = ['release']
         version_params = {
             'loaders': f'["{self.loader}"]',
             'game_versions': f'["{self.game_version}"]',
@@ -199,19 +171,19 @@ class Mod:
     ) -> bool:
         """Install a mod from Modrinth"""
         if channel is None:
-            channel = ["release"]
-        if self.mod["installed"]:
+            channel = ['release']
+        if self.mod['installed']:
             return True
-        if self.mod["version"]:  # Were installing a specific version
+        if self.mod['version']:  # Were installing a specific version
             api_response = query(
-                f"project/{self.name}/version/{self.mod["version"]}"
+                f"project/{self.name}/version/{self.mod['version']}"
             )
         else:
             api_response = self.__get_latest_version(channel=channel)
         if api_response['version_number'] == "0":
             print("No version of mod for specified version or loader")
             raise SystemExit(0)
-        if self.game_version in api_response["game_versions"]:
+        if self.game_version in api_response['game_versions']:
             if ask_user and not ask(
                 f"{self.name} will take up: {
                     api_response['files'][0]['size']
@@ -223,31 +195,48 @@ class Mod:
                 self.mod_folder,
                 f"{self.name}_version_{api_response['version_number']}.jar"
             )
-            get_file(
+            response = get(
                 api_response['files'][0]['url'],
-                jar_file,
-                api_response['files'][0]['hashes']
+                stream=True,
+                timeout=10,
+                headers={'User-Agent': USER_AGENT}
             )
-            print(f"Downloaded mod at '{jar_file}' successfully")
+            if response.status_code == 404:
+                raise UserWarning("Version file failed to download")
+            try:
+                hash_sha512 = sha512(usedforsecurity=False)
+                with open(jar_file, 'wb') as jar_file:  # Write to the jar file
+                    for chunk in response.iter_content(chunk_size=1024):
+                        if chunk:
+                            jar_file.write(chunk)
+                            hash_sha512.update(chunk)
+                if not hash_sha512.hexdigest(
+                ) == api_response['files'][0]['hashes']['sha512']:
+                    raise UserWarning("Hash's do not match")
+            except PermissionError as e:
+                raise PermissionError(
+                    f"No permission to write: {jar_file.name}"
+                ) from e
+            print(f"\tDownloaded mod at '{jar_file.name}' successfully")
             return True
         return False
 
     def installed(self, mod_version: str, file_name: Path) -> bool:
         """Use if Mod is already installed"""
-        self.mod["version"] = mod_version
-        self.mod["file_name"] = file_name
-        self.mod["installed"] = True
+        self.mod['version'] = mod_version
+        self.mod['file_name'] = file_name
+        self.mod['installed'] = True
         if str(file_name).endswith(".jar"):
-            self.mod["enabled"] = True
+            self.mod['enabled'] = True
 
-        self.mod["installed"] = True
+        self.mod['installed'] = True
 
     def check_update(self, channel: list | None = None) -> dict | bool:
         """Checks for update"""
         if channel is None:
-            channel = ["release"]
+            channel = ['release']
         latest_version = self.__get_latest_version(channel=channel)
-        if latest_version['version_number'] > self.mod["version"]:
+        if latest_version['version_number'] > self.mod['version']:
             return latest_version
         return False
 
@@ -256,43 +245,43 @@ class Mod:
         try:
             Path(
                 self.mod_folder,
-                self.mod["file_name"]
+                self.mod['file_name']
             ).unlink()
-            self.mod["installed"] = False
-            self.mod["version"] = False
+            self.mod['installed'] = False
+            self.mod['version'] = False
         except FileNotFoundError:
-            self.mod["installed"] = False
+            self.mod['installed'] = False
         return True
 
     def enable(self):
         """Enable the mod"""
-        if not self.mod["enabled"]:
+        if not self.mod['enabled']:
             replace(
                 Path(
                     self.mod_folder,
-                    f"{self.name}_version_{self.mod["version"]}.jar.disabled"
+                    f"{self.name}_version_{self.mod['version']}.jar.disabled"
                 ),
                 Path(
                     self.mod_folder,
-                    f"{self.name}_version_{self.mod["version"]}.jar"
+                    f"{self.name}_version_{self.mod['version']}.jar"
                 )
             )
-            self.mod["enabled"] = True
+            self.mod['enabled'] = True
 
     def disable(self):
         """Disable mod"""
-        if self.mod["enabled"]:
+        if self.mod['enabled']:
             replace(
                 Path(
                     self.mod_folder,
-                    f"{self.name}_version_{self.mod["version"]}.jar"
+                    f"{self.name}_version_{self.mod['version']}.jar"
                 ),
                 Path(
                     self.mod_folder,
-                    f"{self.name}_version_{self.mod["version"]}.jar.disabled"
+                    f"{self.name}_version_{self.mod['version']}.jar.disabled"
                 )
             )
-            self.mod["enabled"] = False
+            self.mod['enabled'] = False
 
 
 class CLI:
@@ -301,10 +290,12 @@ class CLI:
         """Init"""
         self.args = {}
         self.mods = {}
-        self.channel = ["release"]
+        self.channel = ['release']
         self.parser = ArgumentParser(
-            description="Install, update, and manage Minecraft mods",
-            epilog="Try 'mcmu COMMAND --help'",
+            usage='%(prog)s [-h] [--mod-dir MOD_DIR] [-v] [-y] [--loader] \
+[--game-version] {update,remove,install,list,search,info,enable,disable} ...',
+            description=__doc__,
+            epilog='Moo...'
         )
 
     def __update(self):
@@ -332,7 +323,7 @@ class CLI:
                         ask_user=False,
                         channel=self.args.channel
                     )
-                    print(f"{mod_name} successfully updated")
+                    print(f"\t{mod_name} successfully updated")
                 else:
                     print("\tCanceling")
             else:
@@ -351,7 +342,7 @@ class CLI:
                 self.args.yes
             ):
                 self.mods[self.args.mod].remove()
-                print(f"Mod '{self.args.mod}' successfully deleted")
+                print(f"\tMod '{self.args.mod}' successfully deleted")
         except KeyError as e:
             raise KeyError(f"Mod '{self.args.mod}' not installed") from e
         except PermissionError as e:
@@ -380,29 +371,27 @@ class CLI:
                 self.args.loader
             )
             new_mod.mod['version'] = mod_version
-            if new_mod.install():
+            if new_mod.install(channel=self.args.channel):
                 self.mods[mod_name] = new_mod
         except UserWarning as e:
-            raise UserWarning(
-                f"Mod '{self.args.mod}' does not exist on Modrinth"
-            ) from e
+            raise UserWarning(e) from e
 
     def __list(self):
         """CLI function to list mod"""
         if self.args.enabled:
-            filter_for = ["enabled"]
+            filter_for = ['enabled']
         elif self.args.disabled:
-            filter_for = ["disabled"]
+            filter_for = ['disabled']
         else:
-            filter_for = ["enabled", "disabled"]
+            filter_for = ['enabled', 'disabled']
         print(
             f"{'Name':<64} {'Version':<32} Enabled\n{'-'*64}|{'-'*32}|{'-'*16}"
         )
         for name, mod in self.mods.items():  # Iterate over all installed mods
             if (
-                mod.mod['enabled'] and "enabled" in filter_for
+                mod.mod['enabled'] and 'enabled' in filter_for
             ) or (
-                not mod.mod['enabled'] and "disabled" in filter_for
+                not mod.mod['enabled'] and 'disabled' in filter_for
             ):
                 print(
                     f"{name:<64} {mod.mod['version']:<32} {
@@ -490,67 +479,67 @@ class CLI:
         self.parser.add_argument(
             "--mod-dir",
             default=MOD_DIR,
-            help="Path to the Minecraft mods folder"
+            help='Path to the Minecraft mods folder'
         )
         self.parser.add_argument(
             "-v",
             "--version",
-            help="Display the version",
-            action="version",
+            help='Display the version',
+            action='version',
             version=__version__
         )
         self.parser.add_argument(
             "-y",
             "--yes",
-            help="Assume yes",
-            action="store_true"
+            help='Assume yes',
+            action='store_true'
         )
         self.parser.add_argument(
             "--loader",
             default=MOD_LOADER,
             choices=modrinth_data['loaders'],
-            help="The mod loader to target for"
+            help='The mod loader to target for'
         )
         self.parser.add_argument(
             "--game-version",
             default=GAME_VERSION,
             choices=modrinth_data['game_versions'],
-            help="The game version to use to install mods"
+            help='The game version to use to install mods'
         )
         subparsers = self.parser.add_subparsers()
-        update_parser = subparsers.add_parser("update", help="Update mods")
+        update_parser = subparsers.add_parser("update", help='Update mods')
         update_parser.add_argument(
             "--channel",
-            default="release",
-            choices=["release", "beta", "alpha"],
-            help="The channel to get mods from"
+            default='release',
+            choices=['release', 'beta', 'alpha'],
+            help='The channel to get mods from'
         )
         update_parser.set_defaults(func=self.__update)
-        remove_parser = subparsers.add_parser("remove", help="Remove a mod")
-        remove_parser.add_argument("mod", help="The mod to remove")
+        remove_parser = subparsers.add_parser("remove", help='Remove a mod')
+        remove_parser.add_argument("mod", help='The mod to remove')
         remove_parser.set_defaults(func=self.__remove)
-        install_parser = subparsers.add_parser("install", help="Install a mod")
-        install_parser.add_argument("mod", help="Install a mod")
+        install_parser = subparsers.add_parser("install", help='Install a mod')
+        install_parser.add_argument("mod", help='Install a mod')
         install_parser.add_argument(
             "--channel",
-            default="release",
-            choices=["release", "beta", "alpha"],
-            help="The channel to get mods from"
+            default='release',
+            choices=['release', 'beta', 'alpha'],
+            help='The channel to get mods from'
         )
         install_parser.set_defaults(func=self.__install)
-        list_parser = subparsers.add_parser("list", help="List mods")
+        list_parser = subparsers.add_parser("list", help='List mods')
         list_parser_exclusive = list_parser.add_mutually_exclusive_group()
         list_parser_exclusive.add_argument(
             "--enabled",
-            action="store_true",
+            action='store_true',
         )
         list_parser_exclusive.add_argument(
             "--disabled",
-            action="store_true",
+            action='store_true',
         )
         list_parser.set_defaults(func=self.__list)
-        search_parser = subparsers.add_parser("search", help="Search mods")
-        search_parser.add_argument("term", help="The term to search for")
+        search_parser = subparsers.add_parser("search", help='Search mods')
+        search_parser.add_argument("term", help='The term to search for')
         search_parser.add_argument(
             "--offset",
             type=int,
@@ -558,56 +547,56 @@ class CLI:
         )
         search_parser.add_argument(
             "--sorting",
-            choices=["relevance", "downloads", "follows", "newest", "updated"],
-            default="relevance"
+            choices=['relevance', 'downloads', 'follows', 'newest', 'updated'],
+            default='relevance'
         )
         search_parser.add_argument(
             "--category",
-            action="append",
+            action='append',
             choices=modrinth_data['categories'],
             default=[],
-            help="Category(s) to filter for"
+            help='Category(s) to filter for'
         )
         search_parser.add_argument(
             "--limit",
             type=int,
             default=20,
             choices=list(range(1, 101)),
-            help="The maximum number of results to return"
+            help='The maximum number of results to return'
         )
         search_parser.add_argument(
             "--versions",
-            action="append",
+            action='append',
             choices=modrinth_data['game_versions'],
             default=[],
-            help="Version(s) to filter for"
+            help='Version(s) to filter for'
         )
         search_parser.add_argument(
             "--server-side",
-            choices=["required", "optional", "unsupported", "unknown"],
+            choices=['required', 'optional', 'unsupported', 'unknown'],
             default=False,
-            help="Filter by server side support"
+            help='Filter by server side support'
         )
         search_parser.add_argument(
             "--client-side",
-            choices=["required", "optional", "unsupported", "unknown"],
+            choices=['required', 'optional', 'unsupported', 'unknown'],
             default=False,
-            help="Filter by client side support"
+            help='Filter by client side support'
         )
         search_parser.add_argument(
             "--open-source",
-            action="store_true",
-            help="Filter by open source"
+            action='store_true',
+            help='Filter by open source'
         )
         search_parser.set_defaults(func=self.__search)
-        info_parser = subparsers.add_parser("info", help="Get info on a mod")
-        info_parser.add_argument("mod", help="Get info on a mod")
+        info_parser = subparsers.add_parser("info", help='Get info on a mod')
+        info_parser.add_argument("mod", help='Get info on a mod')
         info_parser.set_defaults(func=self.__info)
-        enable_parser = subparsers.add_parser("enable", help="Enable a mod")
-        enable_parser.add_argument("mod", help="The mod to enable")
+        enable_parser = subparsers.add_parser("enable", help='Enable a mod')
+        enable_parser.add_argument("mod", help='The mod to enable')
         enable_parser.set_defaults(func=self.__enable)
-        disable_parser = subparsers.add_parser("disable", help="Disable a mod")
-        disable_parser.add_argument("mod", help="The mod to disable")
+        disable_parser = subparsers.add_parser("disable", help='Disable a mod')
+        disable_parser.add_argument("mod", help='The mod to disable')
         disable_parser.set_defaults(func=self.__disable)
 
         self.args = self.parser.parse_args()  # Parse the arguments
@@ -629,10 +618,10 @@ class CLI:
                     f"Mod folder '{self.args.mod_dir}' does not exist"
                 ) from e
             try:
-                if self.args.channel == "beta":
-                    self.channel = ["release", "beta"]
-                elif self.args.channel == "alpha":
-                    self.channel = ["release", "beta", "alpha"]
+                if self.args.channel != "release":
+                    self.channel.append('beta')
+                if self.args.channel == "alpha":
+                    self.channel.append('alpha')
             except AttributeError:
                 ...
             self.args.func()
@@ -640,3 +629,11 @@ class CLI:
         except AttributeError:
             self.parser.print_help()
             return 0
+        except KeyboardInterrupt:
+            print(" pressed, exiting...")  # Print error
+            return 130  # Exit
+
+    def cli_easter_egg(self):
+        """Easter egg"""
+        self.cli()
+        print("\n\n\nMCMU unfortunately does not have Super Cow Powers")
