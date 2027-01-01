@@ -1,6 +1,8 @@
 # Changelog
 
-## [v3.1.271.dev1] - 2027-01-xx
+## [v3.1.271.dev1] - 2027-01-01
+
+This is the first developmental version for MCMU v3.1.271.dev1. This will release the same day Minecraft: Java edition 27.1
 
 ### Changed
 
@@ -11,6 +13,7 @@
 * Replaced a bunch of logging messages with exceptions
 * mcmu cache info now shows where the cache file is
 * Refined messages
+* Updated copyright date in *LICENSE*
 
 ### Added
 

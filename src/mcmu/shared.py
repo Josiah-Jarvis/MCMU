@@ -16,9 +16,20 @@ USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} (josiah-jarvis.github.io/MCMU)"
 
 def query(endpoint: str, parameters: dict | None = None) -> dict:
     """Query's the Modrinth API
+
+    Arguments:
+        endpoint -- The api endpoint, eg. 'project'
+
+    Keyword Arguments:
+        parameters -- A dictionary of parameters to pass to the API
+
     Raises:
-        DeprecationWarning: If response is 410
-        UserWarning: If response is 400 or 404
+        DeprecationWarning: The API is deprecated
+        UserWarning: If 404
+        RuntimeError: If request invalid
+
+    Returns:
+        _description_
     """
     response = get(
         url=f"https://api.modrinth.com/v2/{endpoint}",
@@ -31,7 +42,7 @@ def query(endpoint: str, parameters: dict | None = None) -> dict:
     if response.status_code == 404:
         raise UserWarning(f"https://api.modrinth.com/v2/{endpoint} not found")
     if response.status_code == 400:
-        raise UserWarning("API request invalid")
+        raise RuntimeError("API request invalid")
     return response.json()
 
 

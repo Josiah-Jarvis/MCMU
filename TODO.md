@@ -2,14 +2,15 @@
 
 ## To Do
 
+[ ] Fix [#1](https://github.com/Josiah-Jarvis/MCMU/issues/1)
 [ ] Right documentation in docs/
+[ ] Update search code to reflect recent Modrinth API changes (https://docs.modrinth.com/api/operations/searchprojects/)
 
 ## In Progress
 
-[ ] Rewrite install, update, and remove code
-
 ## Completed
 
+[x] Rewrite install, update, and remove code - 2027-01-01
 [x] Make a better search system - 2026-06-20
 [x] Check the sha1/sha512 of a downloaded mod - 2026-05-10
 [x] Add support for multiple mod loaders - 2026-05-09

@@ -19,7 +19,6 @@ keywords = ["java", "minecraft", "minecraft-mods", "mod-manager", "modrinth", "m
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
-    "Framework :: Hatch",
     "Intended Audience :: Developers",
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Other Audience",
@@ -59,4 +58,4 @@ documentation = "https://josiah-jarvis.github.io/MCMU/"
 issues = "https://github.com/Josiah-Jarvis/MCMU/issues"
 
 [tool.hatch.version]
-path = "src/mcmu/__init__.py"
+path = "src/mcmu/shared.py"

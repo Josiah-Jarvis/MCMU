@@ -4,7 +4,14 @@ from .shared import CLI
 
 
 def main() -> int:
-    """Main function"""
+    """The main function
+
+    Raises:
+        SystemExit: To exit
+
+    Returns:
+        The exit code
+    """
     try:
         if __name__ == "__main__":
             return CLI().cli_easter_egg()  # Run CLI with easter eggs
