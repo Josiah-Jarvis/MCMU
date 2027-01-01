@@ -1,8 +1,20 @@
 # Changelog
 
+## [v3.1.271.dev2] - 2027-01-xx
+
+This is the second developmental version for MCMU v3.1.271 which will release the same day as Minecraft: Java edition 27.1
+
+### Changed
+
+* Bump dev number
+
+### Removed
+
+* Removed second confirmation message on update
+
 ## [v3.1.271.dev1] - 2027-01-01
 
-This is the first developmental version for MCMU v3.1.271.dev1. This will release the same day Minecraft: Java edition 27.1
+This is the first developmental version for MCMU v3.1.271 which will release the same day Minecraft: Java edition 27.1
 
 ### Changed
 
@@ -824,3 +836,4 @@ This is the first release candidate for version [1.0.0+1.21.11].
 [v3.0.264]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.0.264
 [v3.1.2641]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.2641
 [v3.1.271.dev1]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.271.dev1
+[v3.1.271.dev2]: https://github.com/Josiah-Jarvis/MCMU/releases/tag/v3.1.271.dev2

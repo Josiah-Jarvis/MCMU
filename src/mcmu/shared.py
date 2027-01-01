@@ -9,7 +9,7 @@ from re import match
 
 from requests import get
 
-__version__ = "v3.1.271.dev1"
+__version__ = "v3.1.271.dev2"
 
 USER_AGENT = f"Josiah-Jarvis/MCMU/{__version__} (josiah-jarvis.github.io/MCMU)"
 
@@ -29,7 +29,7 @@ def query(endpoint: str, parameters: dict | None = None) -> dict:
         RuntimeError: If request invalid
 
     Returns:
-        _description_
+        Response object JSON
     """
     response = get(
         url=f"https://api.modrinth.com/v2/{endpoint}",
@@ -48,7 +48,7 @@ def query(endpoint: str, parameters: dict | None = None) -> dict:
 
 try:
     MOD_DIR = Path(environ['MCMU_MOD_PATH'])
-    print(f"MCMU_MOD_PATH={MOD_DIR}")
+    print(f" ? MCMU_MOD_PATH={MOD_DIR}")
 except KeyError:
     if system() == "Darwin":
         MOD_DIR = Path(
@@ -58,12 +58,6 @@ except KeyError:
         MOD_DIR = Path(getenv('APPDATA'), ".minecraft\\mods\\")
     else:  # Should be linux or other unix like systems
         MOD_DIR = Path(Path.home(), ".minecraft/mods/")
-
-try:
-    if not MOD_DIR.exists():
-        raise FileNotFoundError(f"Mod directory '{MOD_DIR}' does not exist")
-except FileNotFoundError as e:
-    raise SystemExit(1) from e
 
 
 modrinth_data = {'categories': [], 'loaders': [], 'game_versions': []}
@@ -81,7 +75,7 @@ for modrinth_game_version in query("tag/game_version"):
 try:
     GAME_VERSION = environ['MCMU_GAME_VERSION']
     if GAME_VERSION in modrinth_data['game_versions']:
-        print(f"MCMU_GAME_VERSION={GAME_VERSION}")
+        print(f" ? MCMU_GAME_VERSION={GAME_VERSION}")
     else:
         print(f"Game version '{GAME_VERSION}' not valid, setting to default")
         raise ValueError("Game version not a valid game version")
@@ -91,7 +85,7 @@ except (KeyError, ValueError):
 try:
     MOD_LOADER = environ['MCMU_MOD_LOADER']
     if MOD_LOADER in modrinth_data['loaders']:
-        print(f"MCMU_MOD_LOADER={MOD_LOADER}")
+        print(f" ? MCMU_MOD_LOADER={MOD_LOADER}")
     else:
         print(f"Mod loader '{MOD_LOADER}' not valid, setting to default")
         raise ValueError("Mod loader not a valid mod loader")
@@ -193,7 +187,7 @@ class Mod:
             api_response = self.__get_latest_version(channel=channel)
         if api_response['version_number'] == "0":
             print("No version of mod for specified version or loader")
-            raise SystemExit(0)
+            return True
         if self.game_version in api_response['game_versions']:
             if ask_user and not ask(
                 f"{self.name} will take up: {
@@ -334,7 +328,6 @@ class CLI:
                         ask_user=False,
                         channel=self.args.channel
                     )
-                    print(f"\t{mod_name} successfully updated")
                 else:
                     print("\tCanceling")
             else:
@@ -615,8 +608,8 @@ class CLI:
     def cli(self):
         """Runs the CLI"""
         self.__cli_parser()
-        print(f"Targeted loader '{self.args.loader}'")
-        print(f"Targeted game version '{self.args.game_version}'")
+        print(f" ? Targeted loader '{self.args.loader}'")
+        print(f" ? Targeted game version '{self.args.game_version}'")
         try:
             try:
                 self.mods = list_mods(
@@ -625,9 +618,8 @@ class CLI:
                     self.args.loader
                 )
             except FileNotFoundError as e:
-                raise FileNotFoundError(
-                    f"Mod folder '{self.args.mod_dir}' does not exist"
-                ) from e
+                print(f"\n ! Mod folder '{self.args.mod_dir}' does not exist")
+                raise SystemExit(1) from e
             try:
                 if self.args.channel != "release":
                     self.channel.append('beta')

@@ -4,7 +4,7 @@
 
 [ ] Fix [#1](https://github.com/Josiah-Jarvis/MCMU/issues/1)
 [ ] Right documentation in docs/
-[ ] Update search code to reflect recent Modrinth API changes (https://docs.modrinth.com/api/operations/searchprojects/)
+[ ] Update search code to reflect recent Modrinth API changes [Modrinth API](https://docs.modrinth.com/api/operations/searchprojects/)
 
 ## In Progress
 
